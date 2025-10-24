@@ -10,6 +10,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rules\Enum;
 
+use App\Services\KegiatanService;
+
 class Edit extends Component
 {
 
@@ -20,11 +22,18 @@ class Edit extends Component
     public $foto;
 
     public $id;
+    protected $service;
 
     use WithFileUploads;
+
+    public function boot(KegiatanService $service)
+    {
+        $this->service = $service;
+    }
+
     public function mount($id)
     {
-        $activity = Activities::find($id);
+        $activity = $this->service->get_data($id);
         $this->judul = $activity->judul;
         $this->status = $activity->status;
         $this->tanggal = $activity->tanggal;
@@ -72,7 +81,7 @@ class Edit extends Component
         }
 
         try {
-            $activity->update($validated);
+            $this->service->update($validated, $this->id);
             flash()->success('Data kegiatan berhasil diupdate!');
         } catch (\Exception $e) {
             flash()->error('Data kegiatan gagal diupdate!');

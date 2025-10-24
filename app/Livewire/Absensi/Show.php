@@ -25,7 +25,8 @@ namespace App\Livewire\Absensi;
 
 use Livewire\Component;
 use Livewire\WithPagination;
-use App\Models\Activities;
+
+use App\Services\AbsensiService;
 
 class Show extends Component
 {
@@ -38,24 +39,22 @@ class Show extends Component
 
     protected $updatesQueryString = ['search', 'perPage', 'page'];
 
+    protected $service;
+
+    public function boot(AbsensiService $service)
+    {
+        $this->service = $service;
+    }
+
     public function mount($activity_id)
     {
         $this->activity_id = $activity_id;
-        $this->activity = Activities::findOrFail($activity_id);
+        $this->activity = $this->service->get_data_activity($activity_id);
     }
 
     public function render()
-    {
-        $absensi = $this->activity
-            ->absensi()
-            ->with('user')
-            ->when($this->search, function ($query) {
-                $query->whereHas('user', function ($q) {
-                    $q->where('nama', 'like', '%' . $this->search . '%')
-                        ->orWhere('jabatan', 'like', '%' . $this->search . '%');
-                });
-            })
-            ->paginate($this->perPage);
+    {   
+        $absensi = $this->service->show_list($this->activity, $this->search, $this->perPage);
 
         return view('livewire.absensi.show', [
             'absensi' => $absensi,

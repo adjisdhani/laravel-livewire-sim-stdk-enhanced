@@ -11,6 +11,8 @@ use Livewire\WithFileUploads;
 use App\Enums\StatusAnggotaEnum;
 use Illuminate\Validation\Rules\Enum;
 
+use App\Services\AnggotaService;
+
 
 class Create extends Component
 {
@@ -26,6 +28,14 @@ class Create extends Component
     public $foto;
 
     use WithFileUploads;
+
+    protected $service;
+
+    public function boot(AnggotaService $service)
+    {
+        $this->service = $service;
+    }
+
     public function save()
     {
         $rules = [
@@ -87,9 +97,8 @@ class Create extends Component
             $validated['foto'] = '/uploads/' . $filename; // key harus cocok dengan nama field database
         }
 
-
+        $this->service->create($validated);
         // try {
-        User::create($validated);
 
         flash()->success('Data anggota berhasil disimpan!');
         // } catch (\Exception $e) {

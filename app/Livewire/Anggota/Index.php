@@ -6,6 +6,7 @@ use App\Models\User;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Container\Attributes\Auth;
+use App\Services\AnggotaService;
 
 class Index extends Component
 {
@@ -18,6 +19,12 @@ class Index extends Component
 
     use WithPagination;
 
+    protected $service;
+
+    public function boot(AnggotaService $service)
+    {
+        $this->service = $service;
+    }
 
     public function updatingSearch()
     {
@@ -28,12 +35,10 @@ class Index extends Component
     {
         if ($this->anggota_id != '') {
             $id = $this->anggota_id;
-            User::findOrFail($id)->delete();
+            $this->service->get_data($id)->delete();
             flash()->success('Data Anggota berhasil dihapus');
         }
     }
-
-
 
     public function delete_confirmation($id)
     {
@@ -44,30 +49,13 @@ class Index extends Component
 
     public function render()
     {
-        $query = User::where(function ($query) {
-            $query->where('nama', 'like', '%' . $this->search . '%')
-                ->orWhere('email', 'like', '%' . $this->search . '%')
-                ->orWhere('status', 'like', '%' . $this->search . '%')
-                ->orWhere('jabatan', 'like', '%' . $this->search . '%');
-        })
-            ->whereIn('jabatan', ['ketua', 'wakil ketua', 'sekretaris', 'bendahara', 'anggota']) // filter hanya jabatan tertentu
-            ->orderByRaw("FIELD(jabatan, 'ketua', 'wakil ketua', 'sekretaris', 'bendahara', 'anggota')")
-            ->orderByRaw("FIELD(status, 'aktif', 'tidak aktif', 'menikah', 'meninggal')"); // urutkan berdasarkan status
-
-        $total = $query->count();
-
-        $users = $query->simplePaginate($this->perPage);
-
-        $currentPage = $users->currentPage();
-        $count = $users->count();
-        $start = ($currentPage - 1) * $this->perPage + 1;
-        $end = $start + $count - 1;
+        $getData = $this->service->index($this->search, $this->perPage);
 
         return view('livewire.anggota.index', [
-            'users' => $users,
-            'start' => $start,
-            'end' => $end,
-            'total' => $total,
+            'users' => $getData['users'],
+            'start' => $getData['start'],
+            'end' => $getData['end'],
+            'total' => $getData['total'],
         ]);
     }
 }

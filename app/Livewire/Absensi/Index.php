@@ -11,6 +11,8 @@ use App\Models\Attendances;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\Log;
 
+use App\Services\AbsensiService;
+
 class Index extends Component
 {
     use WithPagination;
@@ -22,6 +24,13 @@ class Index extends Component
 
     public $showDeleteModal = false;
     public $showEmptyModal = false;
+
+    protected $service;
+
+    public function boot(AbsensiService $service)
+    {
+        $this->service = $service;
+    }
 
     public function delete_confirmation($id)
     {
@@ -36,7 +45,7 @@ class Index extends Component
     public function delete()
     {
         if ($this->activity_id) {
-            $activity = Activities::find($this->activity_id);
+            $activity = $this->service->get_data_activity($this->activity_id);
 
             if ($activity) {
                 $activity->absensi()->delete();
@@ -47,23 +56,13 @@ class Index extends Component
 
     public function render()
     {
-        $activities = Activities::query()
-            ->when($this->search, function ($query) {
-                $query->where('judul', 'like', '%' . $this->search . '%')
-                    ->orWhere('status', 'like', '%' . $this->search . '%');
-            })
-            ->withCount([
-                'absensi as jumlah_hadir' => fn($q) => $q->where('status', 'hadir'),
-                'absensi as jumlah_tidak_hadir' => fn($q) => $q->where('status', 'tidak hadir'),
-            ])
-            ->orderBy('tanggal', 'desc')
-            ->paginate($this->perPage);
+        $getData = $this->service->index($this->search, $this->perPage);
 
         return view('livewire.absensi.index', [
-            'activities' => $activities,
-            'total' => $activities->total(),
-            'start' => $activities->firstItem(),
-            'end' => $activities->lastItem(),
+            'activities' => $getData['activities'],
+            'total' => $getData['total'],
+            'start' => $getData['start'],
+            'end' => $getData['end'],
         ]);
     }
 }

@@ -13,6 +13,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rules\Enum;
 
+use App\Services\AnggotaService;
+
 class Edit extends Component
 {
     public $nama;
@@ -29,12 +31,19 @@ class Edit extends Component
     public $currentFoto; // preview gambar lama
 
     public $id;
+    protected $service;
 
     use WithFileUploads;
 
+    public function boot(AnggotaService $service)
+    {
+        $this->service = $service;
+    }
+
     public function mount($id)
     {
-        $user = User::findOrFail($id);
+        $user = $this->service->get_data($id);
+
         $this->id = $id;
         $this->nama = $user->nama;
         $this->email = $user->email;
@@ -102,7 +111,7 @@ class Edit extends Component
         ];
         $validated = $this->validate($rules, $messages);
 
-        $user = User::findOrFail($this->id);
+        $user = $this->service->get_data($this->id);
 
         if ($this->foto instanceof UploadedFile) {
             // Hapus foto lama jika ada
@@ -118,10 +127,10 @@ class Edit extends Component
         }
 
         try {
-            $user->update($validated);
+            $this->service->update($validated, $this->id);
             flash()->success('Data anggota berhasil diupdate!');
         } catch (\Throwable $th) {
-            flash()->error('Data anggota gagal diupdate!');
+            flash()->error('Data anggota gagal diupdate!'. $th);
             return;
         }
 

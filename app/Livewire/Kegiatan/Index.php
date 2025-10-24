@@ -1,9 +1,9 @@
 <?php
 
 namespace App\Livewire\Kegiatan;
-
-use App\Models\Activities;
 use Livewire\Component;
+
+use App\Services\KegiatanService;
 
 class Index extends Component
 {
@@ -15,11 +15,18 @@ class Index extends Component
     public $search = '';
     public $kegiatan_id;
 
+    protected $service;
+
+    public function boot(KegiatanService $service)
+    {
+        $this->service = $service;
+    }
+
     public function delete()
     {
         if ($this->kegiatan_id != '') {
             $id = $this->kegiatan_id;
-            Activities::findOrFail($id)->delete();
+            $this->service->get_data($id)->delete();
             flash()->success('Data kegiatan berhasil dihapus');
         }
     }
@@ -33,27 +40,13 @@ class Index extends Component
 
     public function render()
     {
-        $query = Activities::where(function ($query) {
-            $query->where('judul', 'like', '%' . $this->search . '%')
-                ->orWhere('tanggal', 'like', '%' . $this->search . '%')
-                ->orWhere('status', 'like', '%' . $this->search . '%');
-        })->orderBy('status', 'desc');
+        $getData = $this->service->index($this->search, $this->perPage);
 
-        $total = $query->count(); // jumlah total hasil pencarian
-
-        $activities = $query->simplePaginate($this->perPage);
-
-        // hitung current page, start dan end
-        $currentPage = $activities->currentPage();
-        $count = $activities->count(); // jumlah item di halaman ini
-        // $count = count($activities);
-        $start = ($currentPage - 1) * $this->perPage + 1;
-        $end = $start + $count - 1;
         return view('livewire.kegiatan.index', [
-            'activities' => $activities,
-            'start' => $start,
-            'end' => $end,
-            'total' => $total,
+            'activities' => $getData['activities'],
+            'start' => $getData['start'],
+            'end' => $getData['end'],
+            'total' => $getData['total'],
         ]);
     }
 }

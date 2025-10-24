@@ -7,9 +7,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
+
 class Cash extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
 
     protected $fillable = [
@@ -19,6 +22,26 @@ class Cash extends Model
         'pengeluaran',
         'tanggal',
     ];
+
+    public function getDescriptionForEvent(string $eventName): string
+    {
+        return "Cash {$this->user_id} & {$this->activity_id} has been {$eventName}";
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('cash')
+            ->logOnly([
+                'user_id',
+                'activity_id',
+                'pemasukan',
+                'pengeluaran',
+                'tanggal',
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     public function getPemasukanFormattedAttribute()
     {

@@ -2,15 +2,24 @@
 
 namespace App\Livewire\Absensi;
 
-use App\Models\User;
 use Livewire\Component;
+use App\Models\User;
 use App\Models\Activities;
 use App\Models\Attendances;
+
+use App\Services\AbsensiService;
 
 class Create extends Component
 {
     public $selected_users = [];
     public $activity_id;
+
+    protected $service;
+
+    public function boot(AbsensiService $service)
+    {
+        $this->service = $service;
+    }
 
     public function save()
     {

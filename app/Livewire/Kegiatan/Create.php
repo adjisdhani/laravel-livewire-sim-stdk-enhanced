@@ -2,11 +2,12 @@
 
 namespace App\Livewire\Kegiatan;
 
-use App\Models\Activities;
 use Livewire\Component;
 use App\Enums\StatusKegiatanEnum;
 use Illuminate\Validation\Rules\Enum;
 use Livewire\WithFileUploads;
+
+use App\Services\KegiatanService;
 
 class Create extends Component
 {
@@ -17,6 +18,13 @@ class Create extends Component
     public $foto;
 
     use WithFileUploads;
+
+    protected $service;
+
+    public function boot(KegiatanService $service)
+    {
+        $this->service = $service;
+    }
 
     public function save()
     {
@@ -47,7 +55,7 @@ class Create extends Component
         }
 
         try {
-            $activity = Activities::create($validated);
+            $activity = $this->service->create($validated);
             // Inventories::create($validated);
             $this->dispatch('postCreated', $activity->id);
             flash()->success('Data kegiatan berhasil disimpan!');
@@ -58,8 +66,6 @@ class Create extends Component
 
         redirect()->route('kegiatan.index');
     }
-
-
 
     public function render()
     {

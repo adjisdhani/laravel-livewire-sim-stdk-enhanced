@@ -18,10 +18,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Hash;
 
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
+
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, LogsActivity;
 
     /**
      * The attributes that are mass assignable.
@@ -43,6 +46,20 @@ class User extends Authenticatable implements MustVerifyEmail
         'provider',
         'provider_id',
     ];
+
+    public function getDescriptionForEvent(string $eventName): string
+    {
+        return "User {$this->nama} has been {$eventName}";
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('user')
+            ->logOnly(['nama', 'umur', 'pekerjaan', 'alamat', 'no_telepon', 'jabatan', 'status', 'jenis_kelamin', 'email'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     /**
      * The attributes that should be cast.
@@ -91,12 +108,14 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return in_array($this->jabatan, [
             JabatanEnum::Sekretaris,
+            JabatanEnum::Ketua,
         ]);
     }
     public function hasManagementRoleForKeuangan(): bool
     {
         return in_array($this->jabatan, [
             JabatanEnum::Bendahara,
+            JabatanEnum::Ketua,
         ]);
     }
     public function hasManagementRoleForGaleri(): bool
@@ -110,12 +129,14 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return in_array($this->jabatan, [
             JabatanEnum::Sekretaris,
+            JabatanEnum::Ketua,
         ]);
     }
     public function hasManagementRoleForBerita(): bool
     {
         return in_array($this->jabatan, [
             JabatanEnum::Sekretaris,
+            JabatanEnum::Ketua,
         ]);
     }
     public function hasManagementRoleForSTT(): bool

@@ -9,9 +9,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
+
 class Activities extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     protected $fillable = [
         'judul',
@@ -20,6 +23,26 @@ class Activities extends Model
         'tanggal',
         'status',
     ];
+
+    public function getDescriptionForEvent(string $eventName): string
+    {
+        return "Activity {$this->judul} has been {$eventName}";
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('activity')
+            ->logOnly([
+                'judul',
+                'foto',
+                'keterangan',
+                'tanggal',
+                'status',
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     protected $casts = [
         'status' => StatusKegiatanEnum::class,
